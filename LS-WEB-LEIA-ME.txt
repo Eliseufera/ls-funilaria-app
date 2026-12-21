@@ -1,0 +1,37 @@
+LS WEB — PRIMEIRA VERSÃO
+
+O que foi adicionado
+- Área LS Web em Configurações.
+- Campos para frase principal, apresentação da oficina e serviços (um por linha).
+- Reutilização do nome, logotipo, telefone, WhatsApp, e-mail, Instagram e endereço do Perfil da empresa.
+- Prévia do site em nova aba.
+- Exportação de um site independente em HTML, sem dependências externas.
+
+Como usar
+1. Abra o LS e vá em Configurações.
+2. Preencha e salve o Perfil da empresa (principalmente nome e WhatsApp).
+3. Na seção LS Web, edite a frase, o texto sobre a oficina e os serviços.
+4. Clique em Salvar conteúdo.
+5. Clique em Visualizar site para conferir.
+6. Clique em Exportar site HTML. O navegador baixará o arquivo site-oficina.html.
+
+Publicação
+A exportação gera o arquivo do site, mas não publica automaticamente na internet. Para que clientes acessem, publique site-oficina.html em uma hospedagem estática (por exemplo, GitHub Pages, Netlify ou Vercel) e compartilhe o endereço público.
+
+Observações importantes
+- O conteúdo do construtor é salvo no armazenamento local do LS neste aparelho e fica somente neste aparelho. Para levar o conteúdo a outro dispositivo, use a exportação e importação de backup do LS.
+- O HTML exportado é uma cópia independente. Se você alterar os dados no LS depois, exporte novamente e substitua o arquivo publicado.
+- Esta primeira versão não inclui galeria de fotos nem painel remoto de atualização do site. Esses recursos podem ser adicionados numa próxima etapa, com uma estratégia de hospedagem/dados públicos definida.
+
+
+RECIBOS DE PAGAMENTO
+O LS também permite emitir recibos individuais para cada pagamento registrado em uma OS. Abra a OS, localize a lista de pagamentos e use o ícone de impressão ao lado do lançamento. O recibo pode ser impresso ou salvo como PDF pela opção do navegador. O comprovante de aprovação de orçamento continua separado: ele registra a aprovação, não o recebimento de dinheiro.
+
+Nome comercial padrão do site: LS Funilaria e Pintura. O nome do site foi definido como LS Funilaria e Pintura.
+
+
+MODO DE ARMAZENAMENTO LOCAL (versão 1.4.0)
+- O LS não possui login, conta ou sincronização Supabase.
+- Os dados ficam no navegador/dispositivo em que foram cadastrados.
+- Para transferir entre dispositivos, use Configurações > Dados e backup > Exportar backup e depois Importar backup no outro dispositivo.
+- Guarde cópias de segurança fora do aparelho. Limpar os dados do navegador pode apagar os registros locais.
