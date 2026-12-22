@@ -1,6 +1,6 @@
 {
-  "name": "LS — Gestão automotiva completa",
-  "short_name": "LS",
+  "name": "Oficina — Gestão automotiva",
+  "short_name": "Oficina",
   "description": "Orçamentos no diagrama do carro, ordens de serviço, pátio em kanban, estoque, financeiro, comissões, agenda e aprovação online. Funciona offline e instala como app.",
   "lang": "pt-BR",
   "dir": "ltr",

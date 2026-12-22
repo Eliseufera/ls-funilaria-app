@@ -35,3 +35,11 @@ MODO DE ARMAZENAMENTO LOCAL (versão 1.4.0)
 - Os dados ficam no navegador/dispositivo em que foram cadastrados.
 - Para transferir entre dispositivos, use Configurações > Dados e backup > Exportar backup e depois Importar backup no outro dispositivo.
 - Guarde cópias de segurança fora do aparelho. Limpar os dados do navegador pode apagar os registros locais.
+
+
+MÓDULO 2 · FICHA TÉCNICA DE TINTA E COLORIMETRIA
+- Veículo (cadastro): campos opcionais Código da cor original, Fabricante da tinta e Observações de acerto de tonalidade.
+- OS (seção 6 do orçamento): os mesmos campos (paintCode, paintManufacturer, paintNotes). Ao escolher o veículo, vêm preenchidos com a ficha dele; ao salvar a OS, a ficha do veículo é atualizada e o histórico fica nas OS.
+- Alerta de consulta rápida: ao abrir uma nova OS para um veículo que já tem ficha, aparece um cartão amarelo na etapa 1 com a ficha e o histórico de OS anteriores.
+- Uso interno: a ficha de tinta não sai no PDF nem no link de aprovação do cliente.
+- Retrocompatível: todos os campos são opcionais; backups .json antigos continuam funcionando.

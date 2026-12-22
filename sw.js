@@ -1,10 +1,9 @@
-/* LS — Service Worker (PWA offline) */
-const VERSION = 'lp-v1.4.5-topbar-fix';
+/* Service Worker (PWA offline) — Oficina white-label */
+const VERSION = 'lp-v1.5.2-cloudflare-fix';
 const CACHE = 'lataria-prime-' + VERSION;
 
 const ASSETS = [
   './',
-  './index.html',
   './manifest.webmanifest',
   './css/styles.css',
   './assets/fonts/fonts.css',
@@ -52,7 +51,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => Promise.allSettled(ASSETS.map((url) => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
@@ -72,13 +71,18 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
 
-  // Navegações (inclusive links de aprovação com #hash): serve o app do cache
+  // Navegações: tenta rede primeiro (evita bug de redirect 308 no Cloudflare) e usa cache se estiver offline
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        if (cached) return cached;
-        return fetch(req).catch(() => caches.match('./'));
-      })
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./')))
     );
     return;
   }

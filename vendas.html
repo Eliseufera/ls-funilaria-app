@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoGestão Funilaria — Sistema para Funilaria e Pintura</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--card2:#334155;--pri:#f97316;--wa:#22c55e;--txt:#f8fafc;--mut:#94a3b8;--bd:#334155}
+  html{scroll-behavior:smooth}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+  body{background:var(--bg);color:var(--txt);line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header{padding:20px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+  .brand{font-size:1.25rem;font-weight:800}.brand span{color:var(--pri)}
+  .btn-top{background:var(--card);color:var(--txt);text-decoration:none;padding:8px 16px;border-radius:8px;font-size:.9rem;font-weight:600;border:1px solid var(--bd)}
+  .hero{padding:56px 0 36px;text-align:center}
+  .badge{display:inline-block;background:rgba(249,115,22,.15);color:var(--pri);padding:6px 14px;border-radius:99px;font-size:.85rem;font-weight:700;margin-bottom:18px;border:1px solid rgba(249,115,22,.3)}
+  h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;font-weight:800;margin:0 auto 16px;max-width:760px}
+  .hero p{font-size:1.05rem;color:var(--mut);max-width:620px;margin:0 auto 28px}
+  .btn-wa{display:inline-block;background:var(--wa);color:#052e16;font-weight:800;font-size:1.05rem;padding:16px 30px;border-radius:12px;text-decoration:none;box-shadow:0 10px 25px rgba(34,197,94,.25)}
+  .sub{display:block;margin-top:10px;font-size:.85rem;color:var(--mut)}
+  .box{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:24px;margin:28px 0 48px}
+  .box h2{font-size:1.15rem;color:var(--pri);margin-bottom:8px}
+  .box p{color:#cbd5e1;font-size:.95rem}
+  .title{text-align:center;font-size:1.65rem;font-weight:800;margin-bottom:28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:56px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px}
+  .ico{font-size:1.7rem;margin-bottom:10px}
+  .card h3{font-size:1.05rem;margin-bottom:6px}
+  .card p{font-size:.9rem;color:var(--mut)}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-bottom:56px}
+  .plan{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:28px 22px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+  .plan.best{border:2px solid var(--pri)}
+  .tag{position:absolute;top:-12px;right:18px;background:var(--pri);color:#fff;font-size:.72rem;font-weight:800;padding:4px 12px;border-radius:99px}
+  .p-name{font-size:1.15rem;font-weight:700;margin-bottom:6px}
+  .p-val{font-size:2.2rem;font-weight:800;margin-bottom:4px}.p-val span{font-size:.9rem;font-weight:500;color:var(--mut)}
+  .p-desc{font-size:.88rem;color:var(--mut);margin-bottom:18px}
+  ul{list-style:none;margin-bottom:22px}
+  li{font-size:.9rem;margin-bottom:9px;padding-left:20px;position:relative;color:#e2e8f0}
+  li::before{content:"✓";position:absolute;left:0;color:var(--wa);font-weight:800}
+  .btn-p{display:block;text-align:center;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--pri);color:#fff}
+  .btn-p.sec{background:var(--card2);color:var(--txt)}
+  .faq{max-width:720px;margin:0 auto 56px}
+  .q{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;margin-bottom:12px}
+  .q h4{font-size:.98rem;margin-bottom:4px}.q p{font-size:.88rem;color:var(--mut)}
+  footer{text-align:center;padding:28px 20px;border-top:1px solid var(--bd);color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">AutoGestão <span>Funilaria</span></div>
+    <a href="#planos" class="btn-top">Ver Planos</a>
+  </header>
+
+  <section class="hero">
+    <div class="badge">Feito na prática dentro de oficina</div>
+    <h1>Chega de perder orçamento no papel e tomar prejuízo com tinta e peça</h1>
+    <p>Organize sua funilaria, lanternagem ou estética automotiva direto pelo celular ou computador. Faz orçamento com mapa de avarias, gera PDF com a sua logo e funciona até sem internet.</p>
+    <a href="https://wa.me/5588992278664?text=Oi%20Eliseu!%20Vi%20a%20p%C3%A1gina%20do%20app%20de%20funilaria%20e%20quero%20ver%20como%20funciona." target="_blank" class="btn-wa">Pedir Demonstração no WhatsApp</a>
+    <span class="sub">Instalação rápida no celular ou PC • Sem burocracia</span>
+  </section>
+
+  <section class="box">
+    <h2>Por que esse aplicativo é diferente dos sistemas caros?</h2>
+    <p>Esse sistema nasceu no pátio da oficina do meu pai para resolver problemas reais do dia a dia: cliente pedindo orçamento rápido, dúvida sobre riscos que já estavam no carro, código de tinta perdido e carro parado esperando peça. É direto ao ponto, sem telas complicadas e com a <strong>logo e os dados da sua própria oficina</strong>.</p>
+  </section>
+
+  <h2 class="title">Tudo o que você controla na palma da mão</h2>
+  <section class="grid">
+    <div class="card"><div class="ico">🚗</div><h3>Mapa Visual de Avarias</h3><p>Marque amassados, riscos e peças para troca direto no diagrama do veículo na frente do cliente.</p></div>
+    <div class="card"><div class="ico">📄</div><h3>PDF e WhatsApp em 1 Clique</h3><p>Gere orçamentos, Ordens de Serviço e recibos em PDF com a sua logo e mande o resumo pronto no WhatsApp.</p></div>
+    <div class="card"><div class="ico">🎨</div><h3>Ficha Técnica de Tinta</h3><p>Salve código da cor, fabricante e acerto de tonalidade na placa do veículo para consultas futuras.</p></div>
+    <div class="card"><div class="ico">💰</div><h3>Lucro Real por Serviço</h3><p>Lance internamente quanto gastou de peça, tinta e insumos e veja quanto sobrou limpo de mão de obra.</p></div>
+    <div class="card"><div class="ico">⏱️</div><h3>Gargalo no Pátio</h3><p>Filtre os carros parados aguardando peça ou aprovação e veja há quantos dias cada um está na oficina.</p></div>
+    <div class="card"><div class="ico">🛡️</div><h3>Checklist e Offline</h3><p>Checklist de entrega para assinatura do cliente e funcionamento 100% offline com backup fácil.</p></div>
+  </section>
+
+  <section id="planos">
+    <h2 class="title">Escolha como prefere usar na sua oficina</h2>
+    <div class="plans">
+      <div class="plan">
+        <div>
+          <div class="p-name">Plano Mensal</div>
+          <div class="p-val">R$ 49,90 <span>/mês</span></div>
+          <div class="p-desc">Ideal para testar no pátio sem compromisso longo.</div>
+          <ul>
+            <li>Personalizado com a logo da sua oficina</li>
+            <li>Orçamentos, OS e Recibos ilimitados</li>
+            <li>Funciona no celular e no computador</li>
+            <li>Suporte direto pelo WhatsApp</li>
+          </ul>
+        </div>
+        <a href="https://wa.me/5588992278664?text=Oi%20Eliseu!%20Quero%20come%C3%A7ar%20no%20Plano%20Mensal%20do%20app%20de%20funilaria." target="_blank" class="btn-p sec">Começar no Plano Mensal</a>
+      </div>
+
+      <div class="plan best">
+        <div class="tag">MAIS ESCOLHIDO</div>
+        <div>
+          <div class="p-name">Licença Vitalícia (Pagamento Único)</div>
+          <div class="p-val">R$ 197 <span>uma única vez</span></div>
+          <div class="p-desc">Pague uma vez e use para sempre sem mensalidades.</div>
+          <ul>
+            <li><strong>Zero mensalidade</strong> para o resto da vida</li>
+            <li>Personalizado com nome, CNPJ e logo da sua loja</li>
+            <li>Funciona mesmo se a internet da oficina cair</li>
+            <li>Instalação guiada por mim no seu aparelho</li>
+          </ul>
+        </div>
+        <a href="https://wa.me/5588992278664?text=Oi%20Eliseu!%20Quero%20adquirir%20a%20Licen%C3%A7a%20Vital%C3%ADcia%20do%20app%20de%20funilaria." target="_blank" class="btn-p">Quero a Licença Vitalícia</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2 class="title">Dúvidas Frequentes</h2>
+    <div class="q"><h4>Preciso pagar internet ou servidor para funcionar?</h4><p>Não. Depois de instalado no celular ou computador, ele funciona até offline com backup de 1 clique.</p></div>
+    <div class="q"><h4>Funciona em Android, iPhone e Computador?</h4><p>Sim! Roda direto no navegador ou instalado na tela inicial de qualquer celular Android, iPhone ou PC Windows.</p></div>
+    <div class="q"><h4>Como coloco a logo e o nome da minha oficina?</h4><p>Na aba de Configurações do próprio app você preenche seus dados e sobe a foto da sua logo.</p></div>
+  </section>
+
+  <footer>Desenvolvido por Eliseu • Sistema para Funilaria, Pintura e Estética Automotiva</footer>
+</div>
+</body>
+</html>
