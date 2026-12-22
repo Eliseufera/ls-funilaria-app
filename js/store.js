@@ -1,49 +1,52 @@
 /* ============================================================================
- * LICENÇA OFFLINE — FÓRMULA EXATA DAS CHAVES ÚNICAS POR CLIENTE
+ * LICENÇA OFFLINE — CHAVES VINCULADAS AO APARELHO (CÓDIGO DE 4 CARACTERES)
  * ----------------------------------------------------------------------------
  * Tudo roda em JavaScript puro, sem servidor e sem internet.
  *
  * 1. Segredo fixo: constante LICENSE.SECRET (logo abaixo). Valor padrão:
  *    'LS-ELISEU-2026'. Troque antes de vender e use o mesmo valor no gerador
  *    (ferramentas/gerar-chaves.html).
- * 2. CLIENTE: código do cliente em letras maiúsculas/números, derivado do nome
- *    da oficina cliente: remover acentos, manter só A-Z e 0-9 e pegar até 6
- *    caracteres (ex.: "Funilaria São José" -> FUNILA; "João Silva" -> JOAOSI).
- * 3. Base da chave (tudo antes do hash):
- *      - mensal:    OFICINA-AAAA-MM-CLIENTE
- *      - vitalícia: OFICINA-VITALICIA-CLIENTE
+ * 2. CÓDIGO DO APARELHO (Device ID): 4 letras/números maiúsculos únicos deste
+ *    navegador (ex.: A8F2). É gerado automaticamente na primeira execução e
+ *    salvo no localStorage em LICENSE.DEVICE_KEY. Aparece em Configurações >
+ *    Licença como "Código deste Aparelho: A8F2" e pode ser copiado.
+ * 3. Base da chave (tudo antes do hash), usando o CÓDIGO DO APARELHO:
+ *      - mensal:    OFICINA-AAAA-MM-APARELHO
+ *      - vitalícia: OFICINA-VITALICIA-APARELHO
  * 4. Hash = 6 primeiros caracteres de h.toString(36).toUpperCase().padStart(6, '0'),
  *    com h calculado em 32 bits sem sinal (djb2 com XOR) sobre SECRET + ':' + base:
  *      let h = 5381;
  *      for (const ch of (SECRET + ':' + base)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
  *      HASH = h.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
  * 5. Chave final = base + '-' + HASH:
- *      - mensal:    OFICINA-AAAA-MM-CLIENTE-HASH   (vale até o último dia do mês AAAA-MM)
- *      - vitalícia: OFICINA-VITALICIA-CLIENTE-HASH (nunca expira)
+ *      - mensal:    OFICINA-AAAA-MM-APARELHO-HASH   (vale até o último dia do mês AAAA-MM)
+ *      - vitalícia: OFICINA-VITALICIA-APARELHO-HASH (nunca expira)
+ *    A chave é aceita somente no aparelho cujo Código deste Aparelho seja
+ *    exatamente o trecho APARELHO. Chaves geradas para outro código são recusadas.
  *
- * Exemplos com o SECRET padrão 'LS-ELISEU-2026':
- *    Cliente "Funilaria São José" (FUNILA):
- *      OFICINA-2026-12-FUNILA-1U2YV1        (mês 2026-12)
- *      OFICINA-2027-01-FUNILA-GZPAMQ        (mês 2027-01)
- *      OFICINA-VITALICIA-FUNILA-1L16N0      (vitalícia)
- *    Cliente "João Silva" (JOAOSI):
- *      OFICINA-VITALICIA-JOAOSI-1S7DYE      (vitalícia)
+ * Exemplos com o SECRET padrão 'LS-ELISEU-2026' e aparelho A8F2:
+ *      OFICINA-2026-12-A8F2-11P09H        (mês 2026-12)
+ *      OFICINA-2027-01-A8F2-1C335G        (mês 2027-01)
+ *      OFICINA-VITALICIA-A8F2-1C25J6      (vitalícia)
  *
  * Como gerar:
  *   - Console do navegador (com o app aberto):
- *       LP.store.generateLicenseKey('2026-12', 'Funilaria São José')
- *       LP.store.generateLicenseKey('VITALICIA', 'Funilaria São José')
+ *       LP.store.getDeviceId()                         // ex.: "A8F2"
+ *       LP.store.generateLicenseKey('2026-12', 'A8F2')
+ *       LP.store.generateLicenseKey('VITALICIA', 'A8F2')
  *   - Ou abra ferramentas/gerar-chaves.html (gerador offline que acompanha o produto).
  *
  * Regras:
- *   - validarChave(chave) confere formato + hash e retorna { valida, tipo, ano, mes }.
+ *   - validarChave(chave) exige formato, hash e código do aparelho atual; retorna
+ *     { valida, tipo, ano, mes }.
  *   - Sem chave válida: Modo Avaliação por LICENSE.TRIAL_DAYS dias (7), contados
  *     a partir de settings.license.trialStartedAt (gravado no primeiro uso).
  *   - Chave mensal expirada ou avaliação encerrada, com LICENSE.enforced = true:
  *     bloqueio suave — bloqueia APENAS criar novos orçamentos/OS (e duplicar).
  *     Consulta de orçamentos/OS antigos, PDFs, recibos e backup .json seguem liberados.
  *   - A chave ativada fica em settings.license.key; backups antigos sem licença
- *     preservam a licença já ativada neste aparelho ao serem importados.
+ *     preservam a licença já ativada neste aparelho ao serem importados. Chaves de
+ *     outro aparelho não ativam este aparelho, mesmo vindas de um backup.
  * ========================================================================== */
 /* LS — persistência (IndexedDB com fallback em localStorage) */
 (function () {
@@ -59,19 +62,67 @@
     enforced: true,                       // true = bloqueio suave quando avaliação/licença expira
     TRIAL_DAYS: 7,                        // dias de avaliação a partir do primeiro uso
     SECRET: 'LS-ELISEU-2026',             // segredo fixo — troque antes de vender (mantenha o gerador em sincronia)
-    PREFIX: 'OFICINA'
+    PREFIX: 'OFICINA',
+    DEVICE_KEY: 'latariaprime_device_id'  // localStorage: código único de 4 caracteres deste navegador
   };
+
+  let memoryDeviceId = '';
 
   function normalizeKey(key) {
     return String(key == null ? '' : key).trim().toUpperCase().replace(/\s+/g, '');
   }
 
-  // Código do cliente usado nas chaves: sem acentos, só A-Z/0-9, até 6 caracteres.
-  // Mesma regra do gerador do dono: "Funilaria São José" -> FUNILA; "João Silva" -> JOAOSI.
-  function clientCode(name) {
-    let s = String(name == null ? '' : name);
-    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* mantém */ }
-    return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  function normalizeDeviceId(code) {
+    const s = String(code == null ? '' : code).trim().toUpperCase().replace(/\s+/g, '');
+    return /^[A-Z0-9]{4}$/.test(s) ? s : '';
+  }
+
+  function readDeviceStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return { ok: false, value: '' };
+      return { ok: true, value: String(localStorage.getItem(LICENSE.DEVICE_KEY) || '') };
+    } catch (e) { return { ok: false, value: '' }; }
+  }
+
+  function writeDeviceStorage(code) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(LICENSE.DEVICE_KEY, code);
+    } catch (e) { /* armazenamento indisponível: mantém o código em memória nesta sessão */ }
+  }
+
+  function makeDeviceId() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const out = [];
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+        const bytes = new Uint8Array(4);
+        crypto.getRandomValues(bytes);
+        for (let i = 0; i < 4; i++) out.push(chars.charAt(bytes[i] % chars.length));
+        return out.join('');
+      }
+    } catch (e) { /* usa Math.random como reserva */ }
+    for (let i = 0; i < 4; i++) out.push(chars.charAt(Math.floor(Math.random() * chars.length)));
+    return out.join('');
+  }
+
+  // Código único deste navegador (4 letras/números). Gera e salva no localStorage na primeira vez.
+  function getDeviceId() {
+    const stored = readDeviceStorage();
+    const valid = normalizeDeviceId(stored.value);
+    if (valid) {
+      memoryDeviceId = valid;
+      if (stored.value !== valid) writeDeviceStorage(valid);
+      return valid;
+    }
+    if (!stored.ok && memoryDeviceId) return memoryDeviceId;
+    if (!stored.value && memoryDeviceId) {
+      if (stored.ok) writeDeviceStorage(memoryDeviceId);
+      return memoryDeviceId;
+    }
+    const id = makeDeviceId();
+    memoryDeviceId = id;
+    if (stored.ok) writeDeviceStorage(id);
+    return id;
   }
 
   // Hash djb2 com XOR (32 bits sem sinal): 6 caracteres em base 36 maiúsculo.
@@ -86,67 +137,82 @@
     return p.length === 2 ? p[1] + '/' + p[0] : String(ym || '');
   }
 
-  // Gera chave única por cliente:
-  //   generateLicenseKey('2026-12', 'Funilaria São José')   -> OFICINA-2026-12-FUNILA-XXXXXX
-  //   generateLicenseKey('VITALICIA', 'Funilaria São José') -> OFICINA-VITALICIA-FUNILA-XXXXXX
-  function generateLicenseKey(ymOrKind, client) {
+  // Gera chave vinculada ao código do aparelho (4 letras/números):
+  //   generateLicenseKey('2026-12', 'A8F2')   -> OFICINA-2026-12-A8F2-11P09H
+  //   generateLicenseKey('VITALICIA', 'A8F2') -> OFICINA-VITALICIA-A8F2-1C25J6
+  function generateLicenseKey(ymOrKind, device) {
     const raw = String(ymOrKind == null ? '' : ymOrKind).trim().toUpperCase();
-    const cli = clientCode(client);
-    if (!cli) return '';
+    const dev = normalizeDeviceId(device);
+    if (!dev) return '';
     if (['VITALICIA', 'VITALÍCIA', 'VITALICIO', 'VITALÍCIO'].includes(raw)) {
-      const base = LICENSE.PREFIX + '-VITALICIA-' + cli;
+      const base = LICENSE.PREFIX + '-VITALICIA-' + dev;
       return base + '-' + licenseHash(base);
     }
     const m = raw.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
     if (!m) return '';
-    const base = LICENSE.PREFIX + '-' + m[1] + '-' + m[2] + '-' + cli;
+    const base = LICENSE.PREFIX + '-' + m[1] + '-' + m[2] + '-' + dev;
     return base + '-' + licenseHash(base);
   }
 
-  // Confere formato por cliente + hash (não olha o calendário).
-  // Retorno igual ao da função de referência: { valida, tipo, ano, mes }.
-  function validarChave(chave) {
+  // Confere estrutura + hash, sem ainda comparar com o aparelho atual.
+  function inspectLicenseKey(chave) {
     const k = normalizeKey(chave);
-    if (!k) return { valida: false };
+    if (!k) return null;
     const parts = k.split('-');
-    if (parts[0] !== LICENSE.PREFIX) return { valida: false };
-    if (parts.some((p) => !/^[A-Z0-9]+$/.test(p))) return { valida: false };
+    if (parts[0] !== LICENSE.PREFIX) return null;
+    if (parts.some((p) => !/^[A-Z0-9]+$/.test(p))) return null;
     const base = parts.slice(0, -1).join('-');
     const hashRecebido = parts[parts.length - 1];
-    const hashEsperado = licenseHash(base);
-    if (hashRecebido !== hashEsperado) return { valida: false };
+    const hashOk = hashRecebido === licenseHash(base);
     if (parts[1] === 'VITALICIA') {
-      if (parts.length < 4) return { valida: false }; // exige CLIENTE
-      return { valida: true, tipo: 'vitalicia' };
+      if (parts.length !== 4 || !/^[A-Z0-9]{4}$/.test(parts[2] || '')) return { hashOk, shapeOk: false };
+      return { hashOk, shapeOk: true, kind: 'vitalicia', ym: '', device: parts[2], key: k };
     }
-    if (parts.length < 5) return { valida: false }; // exige CLIENTE
-    if (!/^\d{4}$/.test(parts[1] || '') || !/^(0[1-9]|1[0-2])$/.test(parts[2] || '')) return { valida: false };
-    return { valida: true, tipo: 'mensal', ano: Number(parts[1]), mes: Number(parts[2]) };
+    if (parts.length !== 5 || !/^\d{4}$/.test(parts[1] || '') || !/^(0[1-9]|1[0-2])$/.test(parts[2] || '') || !/^[A-Z0-9]{4}$/.test(parts[3] || '')) {
+      return { hashOk, shapeOk: false };
+    }
+    return { hashOk, shapeOk: true, kind: 'mensal', ym: parts[1] + '-' + parts[2], device: parts[3], key: k };
   }
 
-  // Confere formato + hash (não olha o calendário). Inclui o cliente extraído da chave.
+  // Confere formato + hash + vínculo com o aparelho atual (não olha o calendário).
+  // Retorno igual ao da função de referência: { valida, tipo, ano, mes } ou { valida: false }.
+  function validarChave(chave) {
+    const info = inspectLicenseKey(chave);
+    if (!info || !info.shapeOk || !info.hashOk) return { valida: false };
+    if (info.device !== getDeviceId()) return { valida: false };
+    if (info.kind === 'vitalicia') return { valida: true, tipo: 'vitalicia' };
+    return { valida: true, tipo: 'mensal', ano: Number(info.ym.slice(0, 4)), mes: Number(info.ym.slice(5, 7)) };
+  }
+
+  // Confere formato, hash e vínculo com o aparelho. Inclui o aparelho extraído da chave.
   function parseLicenseKey(key) {
     const r = validarChave(key);
     if (!r.valida) return null;
-    const parts = normalizeKey(key).split('-');
-    const client = r.tipo === 'vitalicia' ? parts.slice(2, -1).join('-') : parts.slice(3, -1).join('-');
-    return { valid: true, kind: r.tipo, ym: r.tipo === 'mensal' ? parts[1] + '-' + parts[2] : '', key: normalizeKey(key), client };
+    const info = inspectLicenseKey(key);
+    return { valid: true, kind: r.tipo, ym: info.ym, key: info.key, device: info.device, deviceId: info.device };
   }
 
-  // Valida para ativação: formato, hash e, se mensal, mês atual ou futuro.
+  // Valida para ativação: formato, hash, aparelho atual e, se mensal, mês atual ou futuro.
   function validateLicenseKey(key) {
     const k = normalizeKey(key);
     if (!k) return { ok: false, reason: 'Informe a chave de ativação.' };
-    if (!new RegExp('^' + LICENSE.PREFIX + '-(VITALICIA|\\d{4}-(0[1-9]|1[0-2]))-[A-Z0-9]+(?:-[A-Z0-9]+)*-[A-Z0-9]{6}$').test(k)) {
-      return { ok: false, reason: 'Formato inválido. Use ' + LICENSE.PREFIX + '-AAAA-MM-CLIENTE-HASH ou ' + LICENSE.PREFIX + '-VITALICIA-CLIENTE-HASH.' };
+    if (!new RegExp('^' + LICENSE.PREFIX + '-(?:VITALICIA|\\d{4}-(?:0[1-9]|1[0-2]))-[A-Z0-9]{4}-[A-Z0-9]{6}$').test(k)) {
+      return { ok: false, reason: 'Formato inválido. Use ' + LICENSE.PREFIX + '-AAAA-MM-APARELHO-HASH ou ' + LICENSE.PREFIX + '-VITALICIA-APARELHO-HASH (APARELHO = 4 letras/números, ex.: A8F2).' };
     }
-    const parsed = parseLicenseKey(k);
-    if (!parsed) return { ok: false, reason: 'Código de verificação incorreto. Confira a chave digitada.' };
-    if (parsed.kind === 'mensal' && parsed.ym < U.currentYM()) {
-      return { ok: false, reason: 'Esta chave é de ' + U.ymLong(parsed.ym) + ', que já passou. Use uma chave do mês atual ou vitalícia.' };
+    const info = inspectLicenseKey(k);
+    if (!info || !info.shapeOk || !info.hashOk) return { ok: false, reason: 'Código de verificação incorreto. Confira a chave digitada.' };
+    const currentDevice = getDeviceId();
+    if (info.device !== currentDevice) {
+      return { ok: false, reason: 'Esta chave foi gerada para o aparelho ' + info.device + ', mas o Código deste Aparelho é ' + currentDevice + '. Peça uma chave vinculada ao seu código.' };
     }
-    return { ok: true, kind: parsed.kind, ym: parsed.ym, key: parsed.key, client: parsed.client, monthLabel: parsed.ym ? U.ymLong(parsed.ym) : '' };
+    if (info.kind === 'mensal' && info.ym < U.currentYM()) {
+      return { ok: false, reason: 'Esta chave é de ' + U.ymLong(info.ym) + ', que já passou. Use uma chave do mês atual ou vitalícia.' };
+    }
+    return { ok: true, kind: info.kind, ym: info.ym, key: info.key, device: info.device, deviceId: info.device, monthLabel: info.ym ? U.ymLong(info.ym) : '' };
   }
+
+  // Garante que o Código deste Aparelho já exista no localStorage assim que o app carrega.
+  try { getDeviceId(); } catch (e) { /* nunca impede o app de abrir */ }
 
   // Situação atual da licença (não altera nada; pode ser chamada a qualquer momento).
   function licenseStatus(state) {
@@ -160,7 +226,7 @@
       return {
         status: 'lifetime', active: true, blocked: false, label: 'Licença Vitalícia', badge: 'VITALÍCIA',
         detail: 'Licença vitalícia ativa neste aparelho. Todos os recursos estão liberados, sem mensalidade.',
-        key: parsed.key, kind: 'vitalicia', ym: '', client: parsed.client
+        key: parsed.key, kind: 'vitalicia', ym: '', device: parsed.device, deviceId: parsed.device
       };
     }
     if (parsed && parsed.kind === 'mensal') {
@@ -168,13 +234,13 @@
         return {
           status: 'active', active: true, blocked: false, label: 'Licença Ativa até ' + monthLabel(parsed.ym), badge: 'ATIVA',
           detail: 'Licença mensal ativa até o fim de ' + U.ymLong(parsed.ym) + ' (' + monthLabel(parsed.ym) + '). Todos os recursos estão liberados.',
-          key: parsed.key, kind: 'mensal', ym: parsed.ym, until: monthLabel(parsed.ym), client: parsed.client
+          key: parsed.key, kind: 'mensal', ym: parsed.ym, until: monthLabel(parsed.ym), device: parsed.device, deviceId: parsed.device
         };
       }
       return {
         status: 'expired', active: false, blocked: enforced, label: 'Licença expirada', badge: 'EXPIRADA',
         detail: 'A licença mensal de ' + U.ymLong(parsed.ym) + ' expirou em ' + monthLabel(parsed.ym) + '. A criação de novos orçamentos e OS está bloqueada; consulta, PDFs e backup continuam liberados.',
-        key: parsed.key, kind: 'mensal', ym: parsed.ym, client: parsed.client
+        key: parsed.key, kind: 'mensal', ym: parsed.ym, device: parsed.device, deviceId: parsed.device
       };
     }
     // Sem chave válida: período de avaliação (trial) contado a partir do primeiro uso.
@@ -186,13 +252,13 @@
       return {
         status: 'trial', active: true, blocked: false, label: 'Modo Avaliação', badge: 'AVALIAÇÃO',
         detail: 'Período de avaliação: ' + daysLeft + (daysLeft === 1 ? ' dia restante' : ' dias restantes') + ' (válido até ' + U.fmtDate(endsAt) + ').',
-        daysLeft, trialStartedAt: trialStart, endsAt, key: '', kind: '', client: ''
+        daysLeft, trialStartedAt: trialStart, endsAt, key: '', kind: '', device: '', deviceId: ''
       };
     }
     return {
       status: 'trial_expired', active: false, blocked: enforced, label: 'Avaliação encerrada', badge: 'EXPIRADA',
       detail: 'O período de avaliação de ' + LICENSE.TRIAL_DAYS + ' dias terminou em ' + U.fmtDate(endsAt) + '. A criação de novos orçamentos e OS está bloqueada; consulta, PDFs e backup continuam liberados.',
-      daysLeft: 0, trialStartedAt: trialStart, endsAt, key: '', kind: '', client: ''
+      daysLeft: 0, trialStartedAt: trialStart, endsAt, key: '', kind: '', device: '', deviceId: ''
     };
   }
 
@@ -387,23 +453,31 @@
   LP.store = {
     state: null, lastError: '',
     get mode() { return mode; },
+    get deviceId() { return getDeviceId(); },
     load, save, normalize, wipeStorage,
-    LICENSE, validarChave, generateLicenseKey, parseLicenseKey, validateLicenseKey, licenseStatus, isCreationBlocked,
+    LICENSE, getDeviceId, validarChave, generateLicenseKey, parseLicenseKey, validateLicenseKey, licenseStatus, isCreationBlocked,
     exportString() { return JSON.stringify(LP.store.state, null, 1); },
     importString(text) {
       const parsed = JSON.parse(text);
       const raw = parsed && parsed.state && parsed.state.settings ? parsed.state : parsed;
       if (!raw || typeof raw !== 'object' || !raw.settings || typeof raw.settings !== 'object') throw new Error('Backup inválido');
-      // Retrocompatibilidade: backups antigos não têm `license`. Nesse caso a licença/avaliação
-      // já registrada neste aparelho é preservada (não reinicia avaliação nem perde ativação).
+      // Retrocompatibilidade: backups antigos sem chave (ou com chave inválida/ de outro aparelho)
+      // preservam a licença/avaliação já registrada neste aparelho. Uma chave só é aceita do
+      // backup quando foi gerada para o Código deste Aparelho.
       const curLic = LP.store.state && LP.store.state.settings && LP.store.state.settings.license;
       const inLic = raw.settings.license;
-      if (curLic && (!inLic || !normalizeKey(inLic.key))) {
-        raw.settings.license = Object.assign({}, curLic, inLic || {}, {
-          key: curLic.key || '',
-          trialStartedAt: curLic.trialStartedAt || (inLic && inLic.trialStartedAt) || U.todayISO(),
-          activatedAt: curLic.activatedAt || (inLic && inLic.activatedAt) || ''
-        });
+      const inKey = normalizeKey(inLic && inLic.key);
+      const inKeyValid = !!inKey && validarChave(inKey).valida;
+      if (!inKeyValid) {
+        if (curLic) {
+          raw.settings.license = Object.assign({}, inLic || {}, curLic, {
+            key: curLic.key || '',
+            trialStartedAt: curLic.trialStartedAt || (inLic && inLic.trialStartedAt) || U.todayISO(),
+            activatedAt: curLic.activatedAt || (inLic && inLic.activatedAt) || ''
+          });
+        } else if (inLic && inKey) {
+          raw.settings.license = Object.assign({}, inLic, { key: '' });
+        }
       }
       LP.store.state = normalize(raw);
       knownRecordIds = recordIds(LP.store.state);

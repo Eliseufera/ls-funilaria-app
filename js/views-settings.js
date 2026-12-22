@@ -24,6 +24,7 @@
     const colorPresets = ['#f2c230', '#e05a4f', '#2f6fec', '#1f9d63', '#7c3aed', '#1a2129'];
     const curColor = (q.pdfColor || '#f2c230').toLowerCase();
     const lic = LP.store.licenseStatus(state);
+    const deviceId = LP.store.getDeviceId();
     const licPct = lic.status === 'trial' ? Math.max(8, Math.round((lic.daysLeft / LP.store.LICENSE.TRIAL_DAYS) * 100)) : 0;
 
     const techRows = techs.length ? techs.map((t) => `<div class="tech-row">
@@ -180,7 +181,6 @@
                 <div class="eyebrow">Licença do sistema</div>
                 <h3>${e(lic.label)}</h3>
                 <p>${e(lic.detail)}</p>
-                ${lic.client ? `<span class="license-client">${ico('user', 13)} Cliente: <b>${e(lic.client)}</b></span>` : ''}
               </div>
               <span class="pro-badge">${e(lic.badge)}</span>
             </div>
@@ -189,17 +189,21 @@
               ? 'A criação de novos orçamentos e OS está bloqueada. Seus dados continuam disponíveis: consulte orçamentos/OS antigos, emita PDFs e exporte o backup .json normalmente.'
               : 'Todos os recursos estão liberados neste aparelho: orçamentos e OS ilimitados, diagrama completo do carro, PDF e recibo com sua marca, aprovação por link e QR Code, pátio em kanban, financeiro, estoque, backup, CSV e PIN.'}</p>
             <div class="license-form">
+              <div class="license-device">
+                <span class="license-device-label">${ico('shield', 14)} Código deste Aparelho: <b id="set-device-code">${e(deviceId)}</b></span>
+                <button type="button" class="btn btn-soft btn-sm" onclick="LP.actions.copyDeviceId()" title="Copiar código deste aparelho" aria-label="Copiar código deste aparelho">${ico('copy', 14)} Copiar</button>
+              </div>
               <div class="field">
                 <label for="set-license-key">Chave de ativação</label>
                 <div class="license-input-row">
-                  <input class="input license-input" id="set-license-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-CLIENTE-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense();}">
+                  <input class="input license-input" id="set-license-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-APARELHO-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense();}">
                   <button type="button" class="btn btn-primary" onclick="LP.actions.activateLicense()">${ico('shield', 16)} ${lic.key ? 'Aplicar chave' : 'Ativar licença'}</button>
                 </div>
                 <small class="field-hint">${lic.key
-                  ? `Chave ativada neste aparelho${lic.client ? ' para ' + e(lic.client) : ''}${s.license && s.license.activatedAt ? ' em ' + e(U.fmtDate(new Date(s.license.activatedAt))) : ''}. Para trocar, informe outra chave e toque em Aplicar chave.`
+                  ? `Chave ativada neste aparelho vinculada ao código ${e(deviceId)}${s.license && s.license.activatedAt ? ' em ' + e(U.fmtDate(new Date(s.license.activatedAt))) : ''}. Para trocar, informe outra chave e toque em Aplicar chave.`
                   : lic.status === 'trial'
-                    ? 'Durante a avaliação todos os recursos ficam liberados. Ative quando quiser com a chave exclusiva da sua oficina: OFICINA-AAAA-MM-CLIENTE-HASH (mensal) ou OFICINA-VITALICIA-CLIENTE-HASH (vitalícia).'
-                    : 'Informe a chave exclusiva fornecida pelo responsável pelo sistema: OFICINA-AAAA-MM-CLIENTE-HASH (mensal, vale até o fim do mês) ou OFICINA-VITALICIA-CLIENTE-HASH (vitalícia, não expira).'}</small>
+                    ? `Durante a avaliação todos os recursos ficam liberados. Ative quando quiser com uma chave vinculada a este aparelho: OFICINA-AAAA-MM-${e(deviceId)}-HASH (mensal) ou OFICINA-VITALICIA-${e(deviceId)}-HASH (vitalícia).`
+                    : `Informe a chave fornecida pelo responsável pelo sistema, sempre com o código ${e(deviceId)}: OFICINA-AAAA-MM-${e(deviceId)}-HASH (mensal, vale até o fim do mês) ou OFICINA-VITALICIA-${e(deviceId)}-HASH (vitalícia, não expira). Chaves de outro aparelho são recusadas.`}</small>
               </div>
               <div class="row-btns">
                 ${lic.key ? `<button type="button" class="btn btn-ghost btn-sm" onclick="LP.actions.removeLicense()">${ico('trash', 14)} Remover licença deste aparelho</button>` : ''}
@@ -291,7 +295,7 @@
             </details>
             <details class="help-item">
               <summary>Como funciona a licença e o modo de avaliação?</summary>
-              <p>Sem uma chave ativada, o sistema funciona em <b>Modo Avaliação</b> por ${LP.store.LICENSE.TRIAL_DAYS} dias com todos os recursos liberados. Depois desse período (ou quando uma licença mensal expira), a criação de <b>novos orçamentos e OS</b> fica bloqueada — mas consultar orçamentos/OS antigos, emitir PDFs e exportar o backup <b>.json</b> continuam liberados. Para ativar, informe a chave no campo <b>Chave de ativação</b> acima: cada chave é exclusiva de um cliente, identifica a oficina licenciada no trecho <b>CLIENTE</b> e segue o formato <b>OFICINA-AAAA-MM-CLIENTE-HASH</b> (mensal, vale até o fim do mês indicado) ou <b>OFICINA-VITALICIA-CLIENTE-HASH</b> (vitalícia, nunca expira). A licença fica salva somente neste aparelho e é preservada ao importar backups antigos.</p>
+              <p>Sem uma chave ativada, o sistema funciona em <b>Modo Avaliação</b> por ${LP.store.LICENSE.TRIAL_DAYS} dias com todos os recursos liberados. Depois desse período (ou quando uma licença mensal expira), a criação de <b>novos orçamentos e OS</b> fica bloqueada — mas consultar orçamentos/OS antigos, emitir PDFs e exportar o backup <b>.json</b> continuam liberados. Para ativar, copie o <b>Código deste Aparelho</b> exibido acima (4 letras/números, ex.: A8F2) e informe a chave gerada para ele no campo <b>Chave de ativação</b>: <b>OFICINA-AAAA-MM-APARELHO-HASH</b> (mensal, vale até o fim do mês indicado) ou <b>OFICINA-VITALICIA-APARELHO-HASH</b> (vitalícia, nunca expira). A mesma chave não ativa outro celular/computador; a licença fica salva somente neste aparelho e é preservada ao importar backups antigos.</p>
             </details>
             <details class="help-item">
               <summary>Como funcionam o estoque e o custo dos serviços?</summary>
@@ -478,13 +482,17 @@
   LP.views.licenseBlocked = function () {
     const state = LP.store.state;
     const lic = LP.store.licenseStatus(state);
+    const deviceId = LP.store.getDeviceId();
     return `<div class="page license-blocked-page">
       <div class="card license-blocked-card">
         <div class="lb-ic">${ico('lock', 30)}</div>
         <span class="eyebrow">Licença do sistema</span>
         <h2>${e(lic.label)}</h2>
         <p class="lb-detail">${e(lic.detail)}</p>
-        ${lic.client ? `<p class="lb-client">${ico('user', 14)} Licença do cliente <b>${e(lic.client)}</b></p>` : ''}
+        <div class="lb-device">
+          <span>Código deste Aparelho: <b id="lb-device-code">${e(deviceId)}</b></span>
+          <button type="button" class="btn btn-soft btn-sm" onclick="LP.actions.copyDeviceId()" title="Copiar código deste aparelho" aria-label="Copiar código deste aparelho">${ico('copy', 14)} Copiar</button>
+        </div>
         <div class="lb-note">
           <b>${ico('info', 15)} O que continua liberado</b>
           <ul>
@@ -497,10 +505,10 @@
           <div class="field">
             <label for="lb-license-key">Chave de ativação</label>
             <div class="license-input-row">
-              <input class="input license-input" id="lb-license-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-CLIENTE-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense('lb-license-key');}">
+              <input class="input license-input" id="lb-license-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-${e(deviceId)}-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense('lb-license-key');}">
               <button type="button" class="btn btn-primary" onclick="LP.actions.activateLicense('lb-license-key')">${ico('shield', 16)} Ativar licença</button>
             </div>
-            <small class="field-hint">Cole a chave exclusiva recebida do responsável pelo sistema (OFICINA-AAAA-MM-CLIENTE-HASH ou OFICINA-VITALICIA-CLIENTE-HASH). A chave mensal vale até o fim do mês indicado; a vitalícia nunca expira.</small>
+            <small class="field-hint">Cole a chave gerada para este aparelho: OFICINA-AAAA-MM-${e(deviceId)}-HASH (mensal, vale até o fim do mês) ou OFICINA-VITALICIA-${e(deviceId)}-HASH (vitalícia, não expira). Chaves de outro aparelho são recusadas.</small>
           </div>
         </div>
         <div class="row-btns lb-actions">

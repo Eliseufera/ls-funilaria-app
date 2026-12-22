@@ -447,14 +447,19 @@
   app.showLicenseBlock = function () {
     const s = LP.store.state;
     const lic = LP.store.licenseStatus(s);
+    const deviceId = LP.store.getDeviceId();
     const body = `
       <div class="lb-sheet">
         <div class="lb-sheet-head">
           <span class="lb-sheet-ic">${ico(lic.kind === 'vitalicia' ? 'crown' : 'lock', 22)}</span>
           <div>
-            <b>${e(lic.label)}${lic.client ? ' · Cliente ' + e(lic.client) : ''}</b>
+            <b>${e(lic.label)}</b>
             <small>${e(lic.detail)}</small>
           </div>
+        </div>
+        <div class="lb-device">
+          <span>Código deste Aparelho: <b>${e(deviceId)}</b></span>
+          <button type="button" class="btn btn-soft btn-sm" onclick="LP.actions.copyDeviceId()" title="Copiar código deste aparelho" aria-label="Copiar código deste aparelho">${ico('copy', 14)} Copiar</button>
         </div>
         <div class="lb-note">
           <b>${ico('info', 15)} O que continua liberado</b>
@@ -468,10 +473,10 @@
           <div class="field">
             <label for="license-block-key">Chave de ativação</label>
             <div class="license-input-row">
-              <input class="input license-input" id="license-block-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-CLIENTE-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense('license-block-key');}">
+              <input class="input license-input" id="license-block-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OFICINA-AAAA-MM-${e(deviceId)}-HASH" value="${e(lic.key || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();LP.actions.activateLicense('license-block-key');}">
               <button type="button" class="btn btn-primary" onclick="LP.actions.activateLicense('license-block-key')">${ico('shield', 16)} Ativar licença</button>
             </div>
-            <small class="field-hint">Cole a chave exclusiva recebida do responsável pelo sistema (OFICINA-AAAA-MM-CLIENTE-HASH ou OFICINA-VITALICIA-CLIENTE-HASH). A chave mensal vale até o fim do mês indicado; a vitalícia nunca expira.</small>
+            <small class="field-hint">Cole a chave gerada para este aparelho: OFICINA-AAAA-MM-${e(deviceId)}-HASH (mensal, vale até o fim do mês indicado) ou OFICINA-VITALICIA-${e(deviceId)}-HASH (vitalícia, não expira). Chaves de outro aparelho são recusadas.</small>
           </div>
         </div>
       </div>`;

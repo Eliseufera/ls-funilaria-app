@@ -1,5 +1,5 @@
 /* Service Worker (PWA offline) — Oficina white-label */
-const VERSION = 'lp-v1.5.2-cloudflare-fix';
+const VERSION = 'lp-v1.6.0-device-id';
 const CACHE = 'lataria-prime-' + VERSION;
 
 const ASSETS = [

@@ -193,6 +193,16 @@
   /* ============================================================
    *  LICENÇA OFFLINE
    * ============================================================ */
+  A.copyDeviceId = async function () {
+    const code = LP.store.getDeviceId();
+    let copied = false;
+    try { copied = await U.copy(code); } catch (err) { copied = false; }
+    toast(copied
+      ? `Código deste Aparelho copiado: ${code}`
+      : `Código deste Aparelho: ${code}`, copied ? 'ok' : 'info', 3200);
+    return copied;
+  };
+
   A.activateLicense = function (inputId) {
     const s = state();
     const el = byId(inputId || 'set-license-key') || byId('set-license-key') || byId('lb-license-key');
@@ -209,7 +219,7 @@
     LP.store.save();
     closeSheet();
     refresh({ keepScroll: false });
-    const who = res.client ? ` para ${res.client}` : '';
+    const who = res.device ? ` para este aparelho (${res.device})` : '';
     toast(res.kind === 'vitalicia'
       ? `Licença vitalícia ativada${who}! Todos os recursos foram liberados.`
       : `Licença ativada${who} até ${res.monthLabel || res.ym}! Todos os recursos foram liberados.`, 'ok', 4400);
